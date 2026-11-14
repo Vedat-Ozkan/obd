@@ -13,6 +13,8 @@ Desk work is frozen until this queue is worked down. Do these in order; each ste
 3. **One overnight charge** (C1, C2), run in the state P14 showed works.
 4. **One 10-minute drive** (R1), whenever convenient. It gates nothing else.
 
+The step-by-step sheet for these trips is [CAR-SESSION.md](CAR-SESSION.md).
+
 Before each trip, run the same flow on the emulator with the simulated car (`tools/sim/`), so the trip is spent on what only the phone and car can show.
 
 ## Desk decisions (no hardware)
