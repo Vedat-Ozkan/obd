@@ -80,8 +80,7 @@ describe("Elm327Session on the Equinox spike recordings", () => {
 
     const ecuNames = responses.get("090A");
     expect(ecuNames).toMatchObject({ kind: "error", error: { kind: "buffer-full" } });
-    expect(ecuNames && ecus(ecuNames)).toEqual(["45"]);
-    expect(ecuNames?.frames[0].data).toHaveLength(23);
+    expect(ecuNames?.frames).toEqual([]);
     expect(ecuNames?.dropped.map((d) => `${d.reason} ${d.header}`)).toEqual([
       "malformed 18D",
       ...incomplete.map((h) => `incomplete ${h}`),
@@ -259,10 +258,12 @@ describe("Elm327Session with scripted transports (synthetic)", () => {
     expect(transport.writes.at(-1)).toBe("ATH1");
   });
 
-  it("3. ? on ATI, ATDPN, ATRV is tolerated", async () => {
-    const transport = new ScriptedTransport({ ...initReplies, ATI: "?\r\r>", ATDPN: "?\r\r>", ATRV: "?\r\r>" });
-    const init = await new Elm327Session(transport).init(genericProfile);
+  it("3. ? on ATDPN and ATRV is tolerated; ? on ATI fails init", async () => {
+    const tolerated = new ScriptedTransport({ ...initReplies, ATDPN: "?\r\r>", ATRV: "?\r\r>" });
+    const init = await new Elm327Session(tolerated).init(genericProfile);
     expect(init).toMatchObject({ protocol: "0", fellBack: false, idBits: 11, voltage: undefined });
+    const noIdentity = new ScriptedTransport({ ...initReplies, ATI: "?\r\r>" });
+    expect(await rejection(new Elm327Session(noIdentity).init(genericProfile))).toMatchObject({ kind: "init", command: "ATI" });
   });
 
   it.each(["STOPPED", "LV RESET"])(

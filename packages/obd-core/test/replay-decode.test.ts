@@ -44,7 +44,7 @@ describe("replayRecording decoded lines, spike", () => {
     expect(block(out, 62)).toContain(`  decoded 45 ${readiness}`);
     expect(out).toContain("  decoded 17 vin status=masked");
     expect(out).toContain("  decoded 28 vin status=masked");
-    expect(out).toContain("  decoded 45 ecu-name GWM-Gateway");
+    expect(out).not.toContain("  decoded 45 ecu-name GWM-Gateway");
     expect(block(out, 106)).toContain("  decoded CB dtcs none");
     expect(block(out, 122)).toContain("  decoded 17 negative code=11");
     const mode22 = out.filter((l) => /^L\d+ 22 /.test(l)).map((l) => Number(/^L(\d+)/.exec(l)?.[1]));

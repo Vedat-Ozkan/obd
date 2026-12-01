@@ -280,6 +280,23 @@ it("car not answering: three start failures stop the log within a minute and nam
   expect(String(r.lines.findLast((l) => l.dir === "meta")?.note)).toContain("the car did not answer (UNABLE TO CONNECT)");
 }, SLOW);
 
+it.each([
+  ["NO DATA", "NO DATA\r\r>", "NO DATA"],
+  ["7F negative reply", "18DAF1CB037F0112\r\r>", "unexpected reply"],
+])("car not answering: a first 0100 answered with %s counts as a start failure", async (name, reply, shown) => {
+  const r = await run(`car-not-answering-${name.slice(0, 2).toLowerCase()}`, { amps: () => REST, inject: (command) => (command === "0100" ? reply : undefined) });
+  expect(r.result).toMatchObject({ complete: false, stopReason: `the car did not answer (${shown})` });
+  expect(txs(r.lines).filter((c) => c === "0100")).toHaveLength(3);
+  expect(r.statuses.filter((l) => l.startsWith("The car is not answering"))).toHaveLength(2);
+}, SLOW);
+
+it("a silent first 0100 keeps the reconnect path and is not counted as the car not answering", async () => {
+  const r = await run("silent-0100", { amps: () => REST, inject: (command) => (command === "0100" ? null : undefined) }, { stopAt: 80 });
+  expect(r.result.stopReason).toBe("disconnect pressed");
+  expect(r.statuses.some((l) => l.startsWith("Lost the ELM327"))).toBe(true);
+  expect(r.statuses.some((l) => l.startsWith("The car is not answering"))).toBe(false);
+}, SLOW);
+
 it("car not answering after a first good init: the existing recovery path applies", async () => {
   let fired = false;
   const r = await run("car-not-answering-later", {
