@@ -17,7 +17,7 @@ module.exports = function withChargeLogService(config) {
     }
     const application = manifest.application[0];
     application.service = (application.service ?? []).filter((item) => item.$["android:name"] !== SERVICE);
-    application.service.push({ $: { "android:name": SERVICE, "android:foregroundServiceType": "connectedDevice" } });
+    application.service.push({ $: { "android:name": SERVICE, "android:foregroundServiceType": "connectedDevice", "android:exported": "false" } });
     return config;
   });
 };

@@ -22,9 +22,10 @@ export function DonglePicker({ visible, rememberedId, onPick, onDismiss }: { vis
     if (!visible) return undefined;
     setDevices([]); setError(undefined);
     const seen = new Map<string, ScannedDevice>();
-    const stop = scanDevices(bleManager(), (device) => { seen.set(device.id, device); setDevices([...seen.values()]); }, (cause) => { setError(`Scan error: ${cause.message}`); });
+    let cancelled = false;
+    const stop = scanDevices(bleManager(), (device) => { if (cancelled) return; seen.set(device.id, device); setDevices([...seen.values()]); }, (cause) => { if (cancelled) return; setError(`Scan error: ${cause.message}`); });
     stopScan.current = stop;
-    return () => { stopScan.current = undefined; stop(); };
+    return () => { cancelled = true; stopScan.current = undefined; stop(); };
   }, [visible]);
 
   const { shown, hidden } = orderDevices(devices, rememberedId, showAll);

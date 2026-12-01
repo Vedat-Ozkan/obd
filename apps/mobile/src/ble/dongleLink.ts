@@ -18,31 +18,42 @@ export function createDongleLink<C extends LinkConnection>(deps: {
   let subscription: { remove(): void } | undefined;
   let lastId: string | undefined;
   let held = false;
-  let pending: { id: string; promise: Promise<C> } | undefined;
+  let generation = 0;
+  let detaching: Promise<void> = Promise.resolve();
+  let pending: { id: string; generation: number; promise: Promise<C> } | undefined;
   const listeners = new Set<LinkListener<C>>();
   const notify = (lost?: { error: Error | null }) => { for (const listener of listeners) listener(connection, lost); };
 
   const detach = (): Promise<void> => {
-    const old = connection; if (!old) return Promise.resolve();
+    const old = connection; if (!old) return detaching;
     connection = undefined; subscription?.remove(); subscription = undefined;
-    return old.transport.close().catch(() => undefined);
+    const closing = old.transport.close().catch(() => undefined);
+    detaching = closing;
+    return closing;
   };
-  const open = async (id: string, force: boolean): Promise<C> => {
+  const cancelled = (mine: number) => mine !== generation || held;
+  const open = async (id: string, force: boolean, mine: number): Promise<C> => {
+    if (cancelled(mine)) throw new Error("connection cancelled");
     if (!force && connection?.deviceId === id) return connection;
     await detach();
     const next = await deps.connect(id);
+    if (cancelled(mine)) {
+      await next.transport.close().catch(() => undefined);
+      throw new Error("connection cancelled");
+    }
     connection = next; lastId = id;
     subscription = deps.onDisconnected(id, (error) => {
       if (connection !== next) return;
-      void detach(); notify({ error });
+      void detach().then(() => { notify({ error }); });
     });
     notify();
     return next;
   };
   const start = (id: string, force: boolean): Promise<C> => {
+    const mine = generation;
     const previous = pending?.promise.catch(() => undefined) ?? Promise.resolve();
-    const promise: Promise<C> = previous.then(() => open(id, force)).finally(() => { if (pending?.promise === promise) pending = undefined; });
-    pending = { id, promise };
+    const promise: Promise<C> = previous.then(() => open(id, force, mine)).finally(() => { if (pending?.promise === promise) pending = undefined; });
+    pending = { id, generation: mine, promise };
     return promise;
   };
 
@@ -51,15 +62,17 @@ export function createDongleLink<C extends LinkConnection>(deps: {
     connecting: () => pending !== undefined,
     connect(deviceId: string): Promise<C> {
       held = false;
-      if (pending?.id === deviceId) return pending.promise;
+      if (pending?.id === deviceId && pending.generation === generation) return pending.promise;
+      if (pending) generation++;
       return start(deviceId, false);
     },
     reconnect(): Promise<C> {
+      if (held) return Promise.reject(new Error("dongle link is disconnected"));
       if (lastId === undefined) return Promise.reject(new Error("no dongle to reconnect to"));
       return start(lastId, true);
     },
-    async drop() { await detach(); notify(); },
-    async disconnect() { held = true; await detach(); notify(); },
+    async drop() { generation++; await detach(); notify(); },
+    async disconnect() { held = true; generation++; await detach(); notify(); },
     held: () => held,
     subscribe(listener: LinkListener<C>) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };

@@ -16,7 +16,7 @@
         "react-native-ble-plx",
         {
           "isBackgroundEnabled": false,
-          "neverForLocation": false
+          "neverForLocation": true
         }
       ],
       "./plugins/withChargeLogService",
