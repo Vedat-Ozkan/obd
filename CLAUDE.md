@@ -9,9 +9,9 @@ Claude Code specifics:
 - Each task has one record, `docs/task-runs/<task-id>.md`; `/feature` reads it before doing anything. Rules in `docs/WORKFLOW.md`, Task records.
 - Hardware before desk (ADR-024): no new desk task while more than three merged tasks wait on a phone or car check in `docs/OWNER-QUEUE.md`. Specs stay under about 150 lines.
 
-## Model tiering (the heaviest model anywhere is Opus 5.5 at medium effort)
+## Model tiering
 
-Set in `.claude/settings.json` (`model`, `effortLevel`, `availableModels`, `CLAUDE_CODE_SUBAGENT_MODEL`) and `.claude/agents/*.md` frontmatter, which is the single source for each agent's model; this list must match it. Never use Fable, and never raise effort above medium.
+Set in `.claude/settings.json` (`model`, `effortLevel`, `availableModels`, `CLAUDE_CODE_SUBAGENT_MODEL`) and `.claude/agents/*.md` frontmatter, which is the single source for each agent's model; this list must match it.
 
 - Lead session (orchestration, decisions, checking results): Opus 5.5, medium. It delegates the doing.
 - Sonnet 5.5, medium: `architect`, `implementer`, `reviewer`, `integrator`, `recording-analyst`, `visual-tester`. If one stalls on genuinely hard logic, it reports back rather than retrying; the lead decides whether one Opus pass is worth it.

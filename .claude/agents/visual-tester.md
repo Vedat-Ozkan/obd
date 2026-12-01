@@ -19,6 +19,6 @@ Rules:
 - Everything is SIMULATED. The summary starts with `SIMULATED: no car, no dongle; closes no OWNER-QUEUE or ACCESSIBILITY row`. Findings are candidates for the lead; nothing is fixed or closed here.
 - The summary lists each finding as `severity | screen | issue | screenshot path` (high, med, low). Every path must exist. For each category (layout, text, truncation, contrast, dark mode, font scale 2.0, rotation, flow) say checked or not reached. A flow or combo you could not reach is named with the reason; no silent skips.
 - At the end, always reset display settings with the reset block in `visual-flows.md`, and stop only the emulator and Metro you started, by the PIDs you recorded. Leave nothing running.
-- Model: Sonnet 5.5 medium. Opus only if the lead escalates. Never Fable. If a step stalls twice, record it as not reached and move on.
+- Model: Sonnet 5.5 medium. Opus only if the lead escalates. If a step stalls twice, record it as not reached and move on.
 
 Output, and nothing else: the full summary text. The lead saves it as `tools/sim/runs/<date>-visual/summary.md`, since subagents cannot write report files.
