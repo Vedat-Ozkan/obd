@@ -5,7 +5,7 @@ import { Alert, PermissionsAndroid, Platform, ScrollView, TextInput, View } from
 import { Icon, IconButton, TouchableRipple } from "react-native-paper";
 import { readLines } from "../beta/phoneStore.js";
 import type { DongleConnection } from "../ble/dongleLink.js";
-import { runView, type RememberedDongle } from "../ble/dongleLink.js";
+import { ConnectionCancelled, runView, type RememberedDongle } from "../ble/dongleLink.js";
 import { runCapture } from "../capture.js";
 import { batteryScanMeta, runAndSaveBatteryDiagnosis } from "../batteryDiagnosisFlow.js";
 import { runChargeLog } from "../chargeLogger.js";
@@ -137,9 +137,10 @@ function EquinoxConsole({ vehicle, entry, intent, onBack, onSaved, openIntent, o
       watchErrors(next);
       setStatus(`Connected to ${name ?? next.deviceId}.`);
     } catch (error) {
+      if (error instanceof ConnectionCancelled) return;
       const message = error instanceof Error ? error.message : String(error);
       setStatus(kind === "remembered" ? `Could not reach ${shown} (${message}). Check it is plugged in, then tap Connect.` : `Connection error: ${message}`);
-    } finally { setConnecting(false); }
+    } finally { setConnecting(dongleLink.connecting()); }
   };
 
   useEffect(() => {
@@ -342,46 +343,46 @@ function EquinoxConsole({ vehicle, entry, intent, onBack, onSaved, openIntent, o
     const task = async () => {
       let line = "Charge log did not finish.";
       try {
-      const result = await runChargeLog({
-        connect: async () => {
-          if (!connected) { connected = true; return runView(active.transport); }
-          return runView((await dongleLink.reconnect()).transport);
-        },
-        recording: logRecording,
-        signals: equinoxSignals,
-        now: () => Date.now() / 1000,
-        sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
-        onStatus: (line) => {
-          chargeRun.status(line);
-          if (Date.now() - notified < NOTIFICATION_INTERVAL_MS) return;
-          void foregroundService.update(line).then(() => { notified = Date.now(); }, () => undefined);
-        },
-        stream: phoneTargets,
-        stopRequested: () => run.stop,
-      });
-      line = `Charge log stopped: ${result.stopReason} (${result.complete ? "complete" : "partial"}). ${result.saved}`;
-      if (result.file !== "") {
-        try { if (result.saved.includes("NOT SAVED")) deferShare(result.file); } catch (error) { line += ` Share not offered: ${error instanceof Error ? error.message : String(error)}.`; }
-        try {
-          if ((await betaOutbox.status()).sharing) chargeRun.status("Charge log stopped; preparing the beta upload…");
-          const beta = await queueForBeta("charge-log", entry, readLines(`captures/${result.file}`));
-          if (beta !== undefined) line += ` ${beta}`;
-        } catch (error) { line += ` Beta upload not queued: ${error instanceof Error ? error.message : String(error)}.`; }
-        try {
-          let text = "";
-          for await (const row of readLines(`captures/${result.file}`)) text += `${row}\n`;
-          await saveChargeLogSummary(chargeSummaryHistory, { garageVehicleId: entry.id, file: result.file, text, at: new Date().toISOString(), signals: equinoxSignals });
-        } catch (error) { line += ` Trend summary not saved: ${error instanceof Error ? error.message : String(error)}.`; }
-      }
+        const result = await runChargeLog({
+          connect: async () => {
+            if (!connected) { connected = true; return runView(active.transport); }
+            return runView((await dongleLink.reconnect()).transport);
+          },
+          recording: logRecording,
+          signals: equinoxSignals,
+          now: () => Date.now() / 1000,
+          sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
+          onStatus: (line) => {
+            chargeRun.status(line);
+            if (Date.now() - notified < NOTIFICATION_INTERVAL_MS) return;
+            void foregroundService.update(line).then(() => { notified = Date.now(); }, () => undefined);
+          },
+          stream: phoneTargets,
+          stopRequested: () => run.stop,
+        });
+        line = `Charge log stopped: ${result.stopReason} (${result.complete ? "complete" : "partial"}). ${result.saved}`;
+        if (result.file !== "") {
+          try { if (result.saved.includes("NOT SAVED")) deferShare(result.file); } catch (error) { line += ` Share not offered: ${error instanceof Error ? error.message : String(error)}.`; }
+          try {
+            if ((await betaOutbox.status()).sharing) chargeRun.status("Charge log stopped; preparing the beta upload…");
+            const beta = await queueForBeta("charge-log", entry, readLines(`captures/${result.file}`));
+            if (beta !== undefined) line += ` ${beta}`;
+          } catch (error) { line += ` Beta upload not queued: ${error instanceof Error ? error.message : String(error)}.`; }
+          try {
+            let text = "";
+            for await (const row of readLines(`captures/${result.file}`)) text += `${row}\n`;
+            await saveChargeLogSummary(chargeSummaryHistory, { garageVehicleId: entry.id, file: result.file, text, at: new Date().toISOString(), signals: equinoxSignals });
+          } catch (error) { line += ` Trend summary not saved: ${error instanceof Error ? error.message : String(error)}.`; }
+        }
       } catch (error) { line += ` Failed: ${error instanceof Error ? error.message : String(error)}.`; }
       finally {
-        const owns = chargeRun.current() === run;
-        await finishTask({ run, line, stopLink: () => dongleLink.disconnect(), end: (text) => { chargeRun.end(text); }, stopService: () => owns ? foregroundService.stop() : Promise.resolve() });
+        if (chargeRun.current() === run) await finishTask({ run, line, stopLink: () => dongleLink.disconnect(), end: (text) => { chargeRun.end(text); }, stopService: () => foregroundService.stop() });
       }
     };
     try {
       await foregroundService.start(task);
     } catch (error) {
+      await foregroundService.stop().catch(() => undefined);
       await release(`Charge log not started: the foreground service failed (${error instanceof Error ? error.message : String(error)}).`);
     }
   };
@@ -417,43 +418,43 @@ function EquinoxConsole({ vehicle, entry, intent, onBack, onSaved, openIntent, o
     const task = async () => {
       let line = "Test drive did not finish.";
       try {
-      const result = await runDriveCapture({
-        connect: async () => {
-          if (!connected) { connected = true; return runView(active.transport); }
-          return runView((await dongleLink.reconnect()).transport);
-        },
-        recording: driveRecording,
-        signals: equinoxSignals,
-        now: () => Date.now() / 1000,
-        sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
-        onStatus: (line) => {
-          chargeRun.status(line);
-          if (Date.now() - notified < NOTIFICATION_INTERVAL_MS) return;
-          void foregroundService.update(line).then(() => { notified = Date.now(); }, () => undefined);
-        },
-        stream: driveTargets,
-        stopRequested: () => run.stop,
-      }, minutes);
-      line = `Test drive stopped: ${result.stopReason}. ${result.saved}`;
-      try {
-        const made = await saveDriveReport({
-          entryId: entry.id, drive: result, minutes, driveStart,
-          readRecording: async (file) => { let jsonl = ""; for await (const row of readLines(`captures/${file}`)) jsonl += `${row}\n`; return jsonl; },
-          parkedHistory: batteryHistory, driveHistory: createDriveReportHistory(driveReportsDocumentStore), signals: equinoxSignals, now: () => new Date(),
-        });
-        if (made.status === "saved" && mounted.current) setReport(made.text);
-        line += made.status === "saved" ? " The drive report is in Report history." : result.file === "" ? "" : ` Drive report not made: ${made.reason}.`;
-      } catch (error) { line += ` Drive report not made: ${error instanceof Error ? error.message : String(error)}.`; }
-      line += " Park the car, then run the battery check.";
+        const result = await runDriveCapture({
+          connect: async () => {
+            if (!connected) { connected = true; return runView(active.transport); }
+            return runView((await dongleLink.reconnect()).transport);
+          },
+          recording: driveRecording,
+          signals: equinoxSignals,
+          now: () => Date.now() / 1000,
+          sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
+          onStatus: (line) => {
+            chargeRun.status(line);
+            if (Date.now() - notified < NOTIFICATION_INTERVAL_MS) return;
+            void foregroundService.update(line).then(() => { notified = Date.now(); }, () => undefined);
+          },
+          stream: driveTargets,
+          stopRequested: () => run.stop,
+        }, minutes);
+        line = `Test drive stopped: ${result.stopReason}. ${result.saved}`;
+        try {
+          const made = await saveDriveReport({
+            entryId: entry.id, drive: result, minutes, driveStart,
+            readRecording: async (file) => { let jsonl = ""; for await (const row of readLines(`captures/${file}`)) jsonl += `${row}\n`; return jsonl; },
+            parkedHistory: batteryHistory, driveHistory: createDriveReportHistory(driveReportsDocumentStore), signals: equinoxSignals, now: () => new Date(),
+          });
+          if (made.status === "saved" && mounted.current) setReport(made.text);
+          line += made.status === "saved" ? " The drive report is in Report history." : result.file === "" ? "" : ` Drive report not made: ${made.reason}.`;
+        } catch (error) { line += ` Drive report not made: ${error instanceof Error ? error.message : String(error)}.`; }
+        line += " Park the car, then run the battery check.";
       } catch (error) { line += ` Failed: ${error instanceof Error ? error.message : String(error)}.`; }
       finally {
-        const owns = chargeRun.current() === run;
-        await finishTask({ run, line, stopLink: () => dongleLink.disconnect(), end: (text) => { chargeRun.end(text); }, stopService: () => owns ? foregroundService.stop() : Promise.resolve() });
+        if (chargeRun.current() === run) await finishTask({ run, line, stopLink: () => dongleLink.disconnect(), end: (text) => { chargeRun.end(text); }, stopService: () => foregroundService.stop() });
       }
     };
     try {
       await foregroundService.start(task, "Test drive running", "Starting the test drive.");
     } catch (error) {
+      await foregroundService.stop().catch(() => undefined);
       await release(`Test drive not started: the foreground service failed (${error instanceof Error ? error.message : String(error)}).`);
     }
   };

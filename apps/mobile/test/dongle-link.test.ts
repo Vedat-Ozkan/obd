@@ -8,7 +8,7 @@ import { importObdbMode22 } from "obd-core/vehicles";
 import signalsetJson from "obd-core/vehicles/equinox-signalset";
 import { runAndSaveBatteryDiagnosis } from "../src/batteryDiagnosisFlow.js";
 import { createBatteryReportHistory } from "../src/batteryReports.js";
-import { createDongleLink, createDongleMemory, runView, type LinkConnection } from "../src/ble/dongleLink.js";
+import { ConnectionCancelled, createDongleLink, createDongleMemory, runView, type LinkConnection } from "../src/ble/dongleLink.js";
 import { createGarageFlow } from "../src/garage/flow.js";
 import { RecordingBuffer } from "../src/recording.js";
 
@@ -275,7 +275,7 @@ const tick = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 describe("dongle link lifecycle", () => {
   it("disconnect during connect", async () => {
     const r = lifecycleRig(); const seen: unknown[] = []; r.link.subscribe((c) => { seen.push(c); });
-    const rejected = expect(r.link.connect("a")).rejects.toThrow("connection cancelled");
+    const rejected = expect(r.link.connect("a")).rejects.toBeInstanceOf(ConnectionCancelled);
     await tick();
     const disconnecting = r.link.disconnect();
     r.attempts[0].resolve();

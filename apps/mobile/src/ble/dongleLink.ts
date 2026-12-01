@@ -8,6 +8,10 @@ export interface DongleConnection extends LinkConnection {
   transport: Transport & { onError(cb: (e: Error) => void): () => void };
 }
 
+export class ConnectionCancelled extends Error {
+  constructor() { super("connection cancelled"); this.name = "ConnectionCancelled"; }
+}
+
 type LinkListener<C> = (connection: C | undefined, lost?: { error: Error | null }) => void;
 
 export function createDongleLink<C extends LinkConnection>(deps: {
@@ -33,13 +37,13 @@ export function createDongleLink<C extends LinkConnection>(deps: {
   };
   const cancelled = (mine: number) => mine !== generation || held;
   const open = async (id: string, force: boolean, mine: number): Promise<C> => {
-    if (cancelled(mine)) throw new Error("connection cancelled");
+    if (cancelled(mine)) throw new ConnectionCancelled();
     if (!force && connection?.deviceId === id) return connection;
     await detach();
     const next = await deps.connect(id);
     if (cancelled(mine)) {
       await next.transport.close().catch(() => undefined);
-      throw new Error("connection cancelled");
+      throw new ConnectionCancelled();
     }
     connection = next; lastId = id;
     subscription = deps.onDisconnected(id, (error) => {
