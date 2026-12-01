@@ -260,3 +260,45 @@ def test_discovery_in_memory(name: str, count: int) -> None:
     positions, _, problems = diff_outside_windows(orig, out)
     assert positions == 48 * count and problems == []
     assert leaks(learned_serials(orig), out) == []
+
+
+CORPUS = os.path.join(go.REPO, "fixtures", "synthetic", "redaction-parity.jsonl")
+SERIALS = (VIN[11:], "CVIN11")
+
+
+def corpus_cases() -> list[tuple[dict, str]]:
+    with open(CORPUS, encoding="utf-8", newline="") as f:
+        lines = f.read().split("\n")[:-1]
+    cases: list[list[str]] = []
+    for line in lines:
+        if "case" in json.loads(line):
+            cases.append([])
+        cases[-1].append(line)
+    return [(json.loads(c[0]), "\n".join(c) + "\n") for c in cases if json.loads(c[0]).get("only") != "ts"]
+
+
+def rx_stream(text: str) -> str:
+    rx = "".join(r["data"] for r in read_records(text) if r["dir"] == "rx")
+    return re.sub(r"[\r\n >]", "", rx).upper()
+
+
+def test_parity_corpus(tmp_path, capsys) -> None:
+    table = []
+    for head, text in corpus_cases():
+        name, expect = head["case"], head["expect"]
+        src = tmp_path / f"{name}.jsonl"
+        src.write_text(text, encoding="utf-8", newline="")
+        code = redact_vin.main([str(src)])
+        dst = tmp_path / f"{name}.redacted.jsonl"
+        got = "refuse" if code == 1 else ("keep" if rx_stream(dst.read_text(encoding="utf-8")) == rx_stream(text) else "mask")
+        table.append((name, expect, got))
+        assert got == expect, name
+        assert dst.exists() == (expect != "refuse"), name
+        if expect != "mask":
+            continue
+        stream = rx_stream(dst.read_text(encoding="utf-8"))
+        for s in SERIALS:
+            assert s.encode().hex().upper() not in stream, name
+        assert VIN[:2].encode().hex().upper() in stream and "3030" in stream, name
+    with capsys.disabled():
+        print("\n" + "\n".join(f"{n:40} expect={e:7} got={g}" for n, e, g in table))

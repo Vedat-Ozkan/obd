@@ -175,7 +175,7 @@ One store listing ("used-EV battery health check") is the default. A separate Ul
 
 **Hard rule 2.** The copy is derived by a tested script, never by hand, and the original is not modified. The copy's final meta line records the source file's SHA-256 and the script version, so provenance is checkable. Every original line keeps its number, so line citations carry over.
 
-**VIN locations covered.** `0902` replies (`49 02 01` + 17 bytes). Mode 22 DID `4193` replies (`62 41 93`, then the VIN four times back to back at payload indices 3, 20, 37 and 54; all four serial windows masked), found on module `17` in the discovery recordings. A safety net refuses output if a learned serial survives anywhere.
+**VIN locations covered.** `0902` replies (`49 02 01` + 17 bytes). Mode 22 DID `4193` replies (`62 41 93`, then the VIN four times back to back at payload indices 3, 20, 37 and 54; all four serial windows masked), found on module `17` in the discovery recordings. A safety net refuses output if a learned serial survives anywhere. The fixture redactor also refuses (exit 1, no output) on: an incomplete 0902/4193 reply, an orphan or out-of-sequence CF, any `ATH0` TX, hex replies before the first TX, and any `22 F190` TX (reply layout never captured on hardware). Frames split on `\r`, `\n` and `>`; hex is case-insensitive.
 
 **Citations.** A citation of `<date>-<slug>.jsonl` line N in a closed spec or task record refers equally to `<date>-<slug>.redacted.jsonl` line N. SHA-256 values cited there are of the originals.
 

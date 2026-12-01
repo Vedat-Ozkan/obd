@@ -16,8 +16,12 @@ RULES: dict[str, tuple[bytes, tuple[int, ...]]] = {
     "0902": (bytes.fromhex("490201"), (3,)),
     "224193": (bytes.fromhex("624193"), (3, 20, 37, 54)),
 }
+UNOWNED = {
+    "ATH0": "ATH0 replies are not parsed; the project never uses ATH0",
+    "22F190": "62 F1 90 reply layout never recorded on hardware",
+}
 _VIN_CHARS = re.compile(rb"[0-9A-Z]*")
-_HEX = re.compile(r"[0-9A-F]+")
+_HEX = re.compile(r"[0-9A-Fa-f]+")
 
 Spot = tuple[int, int]
 
@@ -46,10 +50,10 @@ def _replies(records: list[dict]):
 def _frames(chars: list[tuple[str, Spot]]):
     piece: list[tuple[str, Spot]] = []
     for c, spot in [*chars, ("\r", (-1, -1))]:
-        if c in "\r>":
+        if c in "\r\n>":
             text = "".join(ch for ch, _ in piece)
             if _HEX.fullmatch(text):
-                yield text, [s for _, s in piece]
+                yield text.upper(), [s for _, s in piece]
             piece = []
         elif c != " ":
             piece.append((c, spot))
@@ -84,6 +88,9 @@ def messages(records: list[dict]) -> list[Message]:
                 if len(msg[2]) < msg[1]:
                     msg[2].append(int(text[k:k + 2], 16))
                     msg[3].append((spots[k], spots[k + 1]))
+        for hd, n, p, s, _ in started:
+            if cmd in RULES and len(p) < n:
+                raise ValueError(f"L{i + 1} {cmd} {hd}: reply incomplete ({len(p)} of {n} bytes)")
         out += [Message(i + 1, cmd, hd, n, bytes(p), s) for hd, n, p, s, _ in started]
     return out
 
@@ -107,8 +114,20 @@ def _check(text: str) -> list[dict]:
     return records
 
 
+def _refuse_unowned(records: list[dict]) -> None:
+    first_tx = next((i for i, r in enumerate(records) if r["dir"] == "tx"), len(records))
+    early = [(c, (k, n)) for k in range(first_tx) if records[k]["dir"] == "rx"
+             for n, c in enumerate(records[k]["data"])]
+    if next(_frames(early), None) is not None:
+        raise ValueError("hex reply before the first tx")
+    for i, r in enumerate(records):
+        if r["dir"] == "tx" and _norm(r["data"]) in UNOWNED:
+            raise ValueError(f"L{i + 1} {_norm(r['data'])}: {UNOWNED[_norm(r['data'])]}")
+
+
 def redact(text: str, source: str, source_sha256: str) -> tuple[str, list[str]]:
     records = _check(text)
+    _refuse_unowned(records)
     lines = text[:-1].split("\n")
     edits: dict[int, dict[int, str]] = {}
     serials: set[bytes] = set()
