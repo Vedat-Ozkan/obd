@@ -9,12 +9,23 @@ export const CONNECT_TIMEOUT_MS = 15000;
 
 export interface ScannedDevice { id: string; name?: string; rssi?: number; serviceUuids?: string[] }
 
-export function scanDevices(manager: BleManager, onDevice: (device: ScannedDevice) => void, onError: (error: Error) => void): () => void {
+const withTimeout = <T>(work: Promise<T>, message: string): Promise<T> => new Promise<T>((resolve, reject) => {
+  const timer = setTimeout(() => { reject(new Error(message)); }, CONNECT_TIMEOUT_MS);
+  work.then((value) => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error instanceof Error ? error : new Error(String(error))); });
+});
+
+export function scanDevices(manager: BleManager, onDevice: (device: ScannedDevice) => void, onError: (error: Error) => void, opts: { timeoutMs?: number; maxDevices?: number } = {}): () => void {
   const devices = new Map<string, ScannedDevice>();
+  const maxDevices = opts.maxDevices ?? 200;
+  let stopped = false;
+  const stop = () => { if (stopped) return; stopped = true; clearTimeout(timer); void manager.stopDeviceScan(); };
+  const timer = setTimeout(() => { stop(); onError(new Error("Scan timed out")); }, opts.timeoutMs ?? 30000);
   manager.startDeviceScan(null, null, (error, device) => {
+    if (stopped) return;
     if (error) { onError(error); return; }
     if (!device) return;
     const previous = devices.get(device.id);
+    if (!previous && devices.size >= maxDevices) return;
     const name = device.name ?? previous?.name;
     const rssi = device.rssi ?? previous?.rssi;
     const serviceUuids = device.serviceUUIDs ?? previous?.serviceUuids;
@@ -23,7 +34,7 @@ export function scanDevices(manager: BleManager, onDevice: (device: ScannedDevic
     devices.set(scanned.id, scanned);
     onDevice(scanned);
   }).catch((error: unknown) => { onError(error instanceof Error ? error : new Error(String(error))); });
-  return () => { void manager.stopDeviceScan(); };
+  return stop;
 }
 
 const OBD_NAME = /obd|elm327|veepeak/i;
@@ -46,9 +57,9 @@ const normalizeUuid = (uuid: string) => uuid.toLowerCase();
 export async function connectVeepeak(manager: BleManager, deviceId: string): Promise<BleConnection> {
   const connected = await manager.connectToDevice(deviceId, { timeout: CONNECT_TIMEOUT_MS });
   try {
-    return await setUpVeepeak(connected);
+    return await withTimeout(setUpVeepeak(connected), "Veepeak discovery timed out");
   } catch (error) {
-    try { await connected.cancelConnection(); } catch { }
+    try { await withTimeout(connected.cancelConnection(), "Cancel timed out"); } catch { }
     throw error;
   }
 }
@@ -106,6 +117,6 @@ export class BleTransport implements Transport {
     this.closed = true;
     this.monitor.remove();
     this.dataCallbacks.clear(); this.errorCallbacks.clear();
-    await this.device.cancelConnection();
+    await withTimeout(this.device.cancelConnection(), "Disconnect timed out");
   }
 }

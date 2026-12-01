@@ -165,3 +165,36 @@ describe("BleTransport", () => {
     await expect(connection.transport.write(Uint8Array.of(1))).rejects.toThrow("closed"); expect(fake.writes).toEqual([]);
   });
 });
+
+describe("scan bounds and connect timeouts (X-2026-12-mobile-b1-lifecycle)", () => {
+  it("stops and reports after the scan timeout", () => {
+    vi.useFakeTimers();
+    try {
+      const manager: any = { startDeviceScan: vi.fn(async () => undefined), stopDeviceScan: vi.fn(async () => undefined) };
+      const onError = vi.fn(); scanDevices(manager, vi.fn(), onError, { timeoutMs: 1000 });
+      vi.advanceTimersByTime(1001);
+      expect(manager.stopDeviceScan).toHaveBeenCalledOnce();
+      expect((onError.mock.calls[0][0] as Error).message).toBe("Scan timed out");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("stops reporting new devices at maxDevices", () => {
+    let callback: any; const manager: any = { startDeviceScan: vi.fn(async (_u: unknown, _o: unknown, cb: unknown) => { callback = cb; }), stopDeviceScan: vi.fn(async () => undefined) };
+    const onDevice = vi.fn(); const stop = scanDevices(manager, onDevice, vi.fn(), { maxDevices: 2 });
+    for (const id of ["a", "b", "c"]) callback(null, { id, name: id });
+    expect(onDevice.mock.calls.map((call) => call[0].id)).toEqual(["a", "b"]);
+    stop();
+  });
+
+  it("cancels and throws when discovery never resolves", async () => {
+    vi.useFakeTimers();
+    try {
+      const { device, manager } = fakeDevice();
+      device.discoverAllServicesAndCharacteristics = vi.fn(() => new Promise(() => undefined));
+      const result = expect(connectVeepeak(manager, "id")).rejects.toThrow("timed out");
+      await vi.advanceTimersByTimeAsync(16000);
+      await result;
+      expect(device.cancelConnection).toHaveBeenCalledOnce();
+    } finally { vi.useRealTimers(); }
+  });
+});

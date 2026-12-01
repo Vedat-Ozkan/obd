@@ -8,7 +8,7 @@ import { importObdbMode22 } from "obd-core/vehicles";
 import signalsetJson from "obd-core/vehicles/equinox-signalset";
 import { runAndSaveBatteryDiagnosis } from "../src/batteryDiagnosisFlow.js";
 import { createBatteryReportHistory } from "../src/batteryReports.js";
-import { createDongleLink, createDongleMemory, runView, type LinkConnection } from "../src/ble/dongleLink.js";
+import { ConnectionCancelled, createDongleLink, createDongleMemory, runView, type LinkConnection } from "../src/ble/dongleLink.js";
 import { createGarageFlow } from "../src/garage/flow.js";
 import { RecordingBuffer } from "../src/recording.js";
 
@@ -84,7 +84,7 @@ describe("dongle link failure modes", () => {
     const seen: { connected: boolean; lost?: { error: Error | null } }[] = [];
     r.link.subscribe((connection, lost) => { seen.push({ connected: connection !== undefined, ...(lost ? { lost } : {}) }); });
     const error = new Error("BLE link lost");
-    r.listeners.get("one")?.(error);
+    r.listeners.get("one")?.(error); await tick();
     expect(r.link.current()).toBeUndefined();
     expect(r.closes.get("one#1")).toBe(1);
     expect(seen).toEqual([{ connected: false, lost: { error } }]);
@@ -241,5 +241,93 @@ describe("kept link E2E", () => {
     expect(underlyingCloses).toBe(0);
     expect(await history.list(entry.id)).toHaveLength(2);
     write("/tmp/x-persistent-dongle-kept-link.json", `${JSON.stringify({ synthetic: true, fixture: "fixtures/synthetic/battery-diagnosis-full-scan.jsonl x2", runs, underlyingCloseCount: underlyingCloses, savedReports: 2 }, null, 2)}\n`);
+  });
+});
+
+function lifecycleRig() {
+  const attempts: { id: string; resolve: () => void; closed: () => number }[] = [];
+  const closeGates: (() => void)[] = [];
+  let holdClose = false;
+  const listeners = new Map<string, (error: Error | null) => void>();
+  const link = createDongleLink<LinkConnection>({
+    connect(deviceId) {
+      let closes = 0;
+      let resolve!: () => void;
+      const gate = new Promise<void>((done) => { resolve = done; });
+      attempts.push({ id: deviceId, resolve, closed: () => closes });
+      return gate.then(() => ({
+        deviceId,
+        transport: {
+          write: () => Promise.resolve(), onData: () => () => undefined,
+          close() {
+            closes++;
+            return holdClose ? new Promise<void>((done) => { closeGates.push(done); }) : Promise.resolve();
+          },
+        },
+      }));
+    },
+    onDisconnected(deviceId, listener) { listeners.set(deviceId, listener); return { remove() { return; } }; },
+  });
+  return { link, attempts, listeners, closeGates, holdCloses() { holdClose = true; } };
+}
+const tick = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+
+describe("dongle link lifecycle", () => {
+  it("disconnect during connect", async () => {
+    const r = lifecycleRig(); const seen: unknown[] = []; r.link.subscribe((c) => { seen.push(c); });
+    const rejected = expect(r.link.connect("a")).rejects.toBeInstanceOf(ConnectionCancelled);
+    await tick();
+    const disconnecting = r.link.disconnect();
+    r.attempts[0].resolve();
+    await rejected; await disconnecting;
+    expect(r.link.current()).toBeUndefined(); expect(r.link.held()).toBe(true);
+    expect(r.attempts[0].closed()).toBe(1);
+    expect(seen.filter((c) => c !== undefined)).toEqual([]);
+  });
+
+  it("reselect during connect", async () => {
+    const r = lifecycleRig();
+    const aRejected = expect(r.link.connect("a")).rejects.toThrow("connection cancelled");
+    await tick();
+    const b = r.link.connect("b");
+    r.attempts[0].resolve(); await aRejected; await tick();
+    r.attempts[1].resolve();
+    await b;
+    expect(r.link.current()?.deviceId).toBe("b");
+    expect(r.attempts[0].closed()).toBe(1);
+    expect(r.attempts[1].closed()).toBe(0);
+  });
+
+  it("reconnect waits for detach", async () => {
+    const r = lifecycleRig();
+    const first = r.link.connect("a"); await tick(); r.attempts[0].resolve(); await first;
+    r.holdCloses();
+    r.listeners.get("a")?.(new Error("lost"));
+    const second = r.link.connect("a");
+    await tick();
+    expect(r.attempts.length).toBe(1);
+    r.closeGates[0](); await tick();
+    expect(r.attempts.length).toBe(2);
+    r.attempts[1].resolve(); await second;
+    expect(r.link.current()?.deviceId).toBe("a");
+  });
+
+  it("no reconnect while held", async () => {
+    const r = lifecycleRig();
+    const first = r.link.connect("a"); await tick(); r.attempts[0].resolve(); await first;
+    await r.link.disconnect();
+    await expect(r.link.reconnect()).rejects.toThrow();
+    expect(r.attempts.length).toBe(1);
+  });
+
+  it("stale disconnect ignored", async () => {
+    const r = lifecycleRig();
+    const first = r.link.connect("a"); await tick(); r.attempts[0].resolve(); await first;
+    const late = r.listeners.get("a");
+    const second = r.link.connect("b"); await tick(); r.attempts[1].resolve(); await second;
+    const seen: unknown[] = []; r.link.subscribe((_c, lost) => { seen.push(lost); });
+    late?.(new Error("late"));
+    await tick();
+    expect(seen).toEqual([]); expect(r.link.current()?.deviceId).toBe("b");
   });
 });
