@@ -1,0 +1,235 @@
+{"t": 0.25, "dir": "meta", "case": "crlf-between-frames", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r\n18DAF11"}
+{"t": 1.633, "dir": "rx", "data": "72153594E54"}
+{"t": 1.644, "dir": "rx", "data": "484554\r\n18D"}
+{"t": 1.655, "dir": "rx", "data": "AF117224943"}
+{"t": 1.666, "dir": "rx", "data": "56494E3030\r"}
+{"t": 1.677, "dir": "rx", "data": "\n\r\n>"}
+{"t": 0.25, "dir": "meta", "case": "lf-between-frames", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\n18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\n18DAF"}
+{"t": 1.655, "dir": "rx", "data": "11722494356"}
+{"t": 1.666, "dir": "rx", "data": "494E3030\n\n>"}
+{"t": 0.25, "dir": "meta", "case": "lowercase-29bit", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18daf117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18daf117"}
+{"t": 1.633, "dir": "rx", "data": "2153594e544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r18daf"}
+{"t": 1.655, "dir": "rx", "data": "11722494356"}
+{"t": 1.666, "dir": "rx", "data": "494e3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "lowercase-11bit-spaced", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "7e8 10 "}
+{"t": 1.607, "dir": "rx", "data": "14 49 0"}
+{"t": 1.614, "dir": "rx", "data": "2 01 31"}
+{"t": 1.621, "dir": "rx", "data": " 43 34\r"}
+{"t": 1.628, "dir": "rx", "data": "7e8 21 "}
+{"t": 1.635, "dir": "rx", "data": "53 59 4"}
+{"t": 1.642, "dir": "rx", "data": "e 54 48"}
+{"t": 1.649, "dir": "rx", "data": " 45 54\r"}
+{"t": 1.656, "dir": "rx", "data": "7e8 22 "}
+{"t": 1.663, "dir": "rx", "data": "49 43 5"}
+{"t": 1.67, "dir": "rx", "data": "6 49 4e"}
+{"t": 1.677, "dir": "rx", "data": " 30 30\r"}
+{"t": 1.684, "dir": "rx", "data": "\r>"}
+{"t": 0.25, "dir": "meta", "case": "split-nibble-29bit", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF"}
+{"t": 1.605, "dir": "rx", "data": "11710"}
+{"t": 1.61, "dir": "rx", "data": "14490"}
+{"t": 1.615, "dir": "rx", "data": "20131"}
+{"t": 1.62, "dir": "rx", "data": "4334\r"}
+{"t": 1.625, "dir": "rx", "data": "18DAF"}
+{"t": 1.63, "dir": "rx", "data": "11721"}
+{"t": 1.635, "dir": "rx", "data": "53594"}
+{"t": 1.64, "dir": "rx", "data": "E5448"}
+{"t": 1.645, "dir": "rx", "data": "4554\r"}
+{"t": 1.65, "dir": "rx", "data": "18DAF"}
+{"t": 1.655, "dir": "rx", "data": "11722"}
+{"t": 1.66, "dir": "rx", "data": "49435"}
+{"t": 1.665, "dir": "rx", "data": "6494E"}
+{"t": 1.67, "dir": "rx", "data": "3030\r"}
+{"t": 1.675, "dir": "rx", "data": "\r>"}
+{"t": 0.25, "dir": "meta", "case": "split-nibble-11bit-spaced", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "7E8"}
+{"t": 1.603, "dir": "rx", "data": " 10"}
+{"t": 1.606, "dir": "rx", "data": " 14"}
+{"t": 1.609, "dir": "rx", "data": " 49"}
+{"t": 1.612, "dir": "rx", "data": " 02"}
+{"t": 1.615, "dir": "rx", "data": " 01"}
+{"t": 1.618, "dir": "rx", "data": " 31"}
+{"t": 1.621, "dir": "rx", "data": " 43"}
+{"t": 1.624, "dir": "rx", "data": " 34"}
+{"t": 1.627, "dir": "rx", "data": "\r7E"}
+{"t": 1.63, "dir": "rx", "data": "8 2"}
+{"t": 1.633, "dir": "rx", "data": "1 5"}
+{"t": 1.636, "dir": "rx", "data": "3 5"}
+{"t": 1.639, "dir": "rx", "data": "9 4"}
+{"t": 1.642, "dir": "rx", "data": "E 5"}
+{"t": 1.645, "dir": "rx", "data": "4 4"}
+{"t": 1.648, "dir": "rx", "data": "8 4"}
+{"t": 1.651, "dir": "rx", "data": "5 5"}
+{"t": 1.654, "dir": "rx", "data": "4\r7"}
+{"t": 1.657, "dir": "rx", "data": "E8 "}
+{"t": 1.66, "dir": "rx", "data": "22 "}
+{"t": 1.663, "dir": "rx", "data": "49 "}
+{"t": 1.666, "dir": "rx", "data": "43 "}
+{"t": 1.669, "dir": "rx", "data": "56 "}
+{"t": 1.672, "dir": "rx", "data": "49 "}
+{"t": 1.675, "dir": "rx", "data": "4E "}
+{"t": 1.678, "dir": "rx", "data": "30 "}
+{"t": 1.681, "dir": "rx", "data": "30\r"}
+{"t": 1.684, "dir": "rx", "data": "\r>"}
+{"t": 0.25, "dir": "meta", "case": "did-4193-lowercase-crlf", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "22 4193\r"}
+{"t": 1.6, "dir": "rx", "data": "18daf117104a6"}
+{"t": 1.613, "dir": "rx", "data": "24193314334\r\n"}
+{"t": 1.626, "dir": "rx", "data": "18daf11721535"}
+{"t": 1.639, "dir": "rx", "data": "94e54484554\r\n"}
+{"t": 1.652, "dir": "rx", "data": "18daf11722494"}
+{"t": 1.665, "dir": "rx", "data": "356494e3030\r\n"}
+{"t": 1.678, "dir": "rx", "data": "18daf11723314"}
+{"t": 1.691, "dir": "rx", "data": "33453594e54\r\n"}
+{"t": 1.704, "dir": "rx", "data": "18daf11724484"}
+{"t": 1.717, "dir": "rx", "data": "55449435649\r\n"}
+{"t": 1.73, "dir": "rx", "data": "18daf117254e3"}
+{"t": 1.743, "dir": "rx", "data": "03031433453\r\n"}
+{"t": 1.756, "dir": "rx", "data": "18daf11726594"}
+{"t": 1.769, "dir": "rx", "data": "e5448455449\r\n"}
+{"t": 1.782, "dir": "rx", "data": "18daf11727435"}
+{"t": 1.795, "dir": "rx", "data": "6494e303031\r\n"}
+{"t": 1.808, "dir": "rx", "data": "18daf11728433"}
+{"t": 1.821, "dir": "rx", "data": "453594e5448\r\n"}
+{"t": 1.834, "dir": "rx", "data": "18daf11729455"}
+{"t": 1.847, "dir": "rx", "data": "4494356494e\r\n"}
+{"t": 1.86, "dir": "rx", "data": "18daf1172a303"}
+{"t": 1.873, "dir": "rx", "data": "0007fff\r\n\r\n>"}
+{"t": 0.25, "dir": "meta", "case": "two-ecus-two-serials", "expect": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF128"}
+{"t": 1.633, "dir": "rx", "data": "10144902013"}
+{"t": 1.644, "dir": "rx", "data": "14334\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "1172153594E"}
+{"t": 1.666, "dir": "rx", "data": "54484554\r18"}
+{"t": 1.677, "dir": "rx", "data": "DAF12821535"}
+{"t": 1.688, "dir": "rx", "data": "94E54484554"}
+{"t": 1.699, "dir": "rx", "data": "\r18DAF11722"}
+{"t": 1.71, "dir": "rx", "data": "494356494E3"}
+{"t": 1.721, "dir": "rx", "data": "030\r18DAF12"}
+{"t": 1.732, "dir": "rx", "data": "82249435649"}
+{"t": 1.743, "dir": "rx", "data": "4E3131\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "lf-mid-frame", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "4\n490201314"}
+{"t": 1.622, "dir": "rx", "data": "334\r18DAF11"}
+{"t": 1.633, "dir": "rx", "data": "72153594E54"}
+{"t": 1.644, "dir": "rx", "data": "484554\r18DA"}
+{"t": 1.655, "dir": "rx", "data": "F1172249435"}
+{"t": 1.666, "dir": "rx", "data": "6494E3030\r\r"}
+{"t": 1.677, "dir": "rx", "data": ">"}
+{"t": 0.25, "dir": "meta", "case": "missing-first-frame", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117215"}
+{"t": 1.611, "dir": "rx", "data": "3594E544845"}
+{"t": 1.622, "dir": "rx", "data": "54\r18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "22494356494"}
+{"t": 1.644, "dir": "rx", "data": "E3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "bad-cf-sequence", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "2353594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "11722494356"}
+{"t": 1.666, "dir": "rx", "data": "494E3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "early-prompt", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r>"}
+{"t": 0.25, "dir": "meta", "case": "ath0", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "ATH0\r"}
+{"t": 1.6, "dir": "rx", "data": "OK\r\r>"}
+{"t": 2.5, "dir": "tx", "data": "0902\r"}
+{"t": 2.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 2.611, "dir": "rx", "data": "44902013143"}
+{"t": 2.622, "dir": "rx", "data": "34\r18DAF117"}
+{"t": 2.633, "dir": "rx", "data": "2153594E544"}
+{"t": 2.644, "dir": "rx", "data": "84554\r18DAF"}
+{"t": 2.655, "dir": "rx", "data": "11722494356"}
+{"t": 2.666, "dir": "rx", "data": "494E3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "rx-before-first-tx", "expect": "refuse"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 0.6, "dir": "rx", "data": "7E8 10 14 49 02 01\r"}
+{"t": 1.5, "dir": "tx", "data": "0902\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "44902013143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "11722494356"}
+{"t": 1.666, "dir": "rx", "data": "494E3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "f190-reply", "expect": "refuse", "ts": "mask"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "22 F190\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF117101"}
+{"t": 1.611, "dir": "rx", "data": "462F1903143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF117"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "11722494356"}
+{"t": 1.666, "dir": "rx", "data": "494E3030\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "check-digit-serial-only-learned", "expect": "refuse", "only": "ts"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "22 2CA7\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF1CB101"}
+{"t": 1.611, "dir": "rx", "data": "4622CA73143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF1CB"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "85845\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "1CB22545843"}
+{"t": 1.666, "dir": "rx", "data": "564E3132\r\r>"}
+{"t": 2.5, "dir": "tx", "data": "22 5678\r"}
+{"t": 2.6, "dir": "rx", "data": "18DAF1CB100"}
+{"t": 2.611, "dir": "rx", "data": "96256785843"}
+{"t": 2.622, "dir": "rx", "data": "56\r18DAF1CB"}
+{"t": 2.633, "dir": "rx", "data": "214E3132\r\r>"}
+{"t": 0.25, "dir": "meta", "case": "lookalike-bad-check-digit", "expect": "keep"}
+{"t": 0.5, "dir": "meta", "car": "synthetic"}
+{"t": 1.5, "dir": "tx", "data": "22 2AF5\r"}
+{"t": 1.6, "dir": "rx", "data": "18DAF1CB101"}
+{"t": 1.611, "dir": "rx", "data": "4622AF53143"}
+{"t": 1.622, "dir": "rx", "data": "34\r18DAF1CB"}
+{"t": 1.633, "dir": "rx", "data": "2153594E544"}
+{"t": 1.644, "dir": "rx", "data": "84554\r18DAF"}
+{"t": 1.655, "dir": "rx", "data": "1CB22494356"}
+{"t": 1.666, "dir": "rx", "data": "494E3030\r\r>"}

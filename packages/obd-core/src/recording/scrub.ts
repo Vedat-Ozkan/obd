@@ -127,14 +127,14 @@ function* hexFrames(rx: readonly string[]): Generator<{ text: string; spots: Spo
   let text = "";
   let spots: Spot[] = [];
   const cut = function* () {
-    if (/^[0-9A-F]+$/.test(text)) yield { text, spots };
+    if (/^[0-9A-Fa-f]+$/.test(text)) yield { text: text.toUpperCase(), spots };
     text = "";
     spots = [];
   };
   for (const [k, data] of rx.entries()) {
     for (let n = 0; n < data.length; n++) {
       const c = data[n];
-      if (c === "\r" || c === ">") yield* cut();
+      if (c === "\r" || c === "\n" || c === ">") yield* cut();
       else if (c !== " ") {
         text += c;
         spots.push({ k, n });
@@ -181,6 +181,11 @@ function messages(cmd: string, rx: readonly string[], txLine: number): Message[]
       }
     }
   }
+  for (const m of started) {
+    if (cmd in VIN_RULES && m.payload.length < m.length) {
+      throw new ScrubRefusal(txLine, `${cmd} ${m.header}: reply incomplete (${String(m.payload.length)} of ${String(m.length)} bytes)`);
+    }
+  }
   return started;
 }
 
@@ -195,6 +200,7 @@ export class UploadScrubber {
   private line = 0;
   private seenMeta = false;
   private exchange: Exchange | undefined;
+  private earlyRx: string[] = [];
   private verifyLine = 0;
   private verifyExchange: { line: number; cmd: string; rx: string[] } | undefined;
 
@@ -215,18 +221,30 @@ export class UploadScrubber {
       throw new ScrubRefusal(n, `${record.dir} line has a key other than t, dir and data`);
     }
     if (record.dir === "tx") {
+      if (normCommand(record.data) === "ATH0") throw new ScrubRefusal(n, "ATH0 replies are not parsed; the project never uses ATH0");
+      this.checkEarly(n);
       const done = this.flush();
       this.exchange = { tx: { n, out: line }, cmd: normCommand(record.data), lines: [] };
       return done;
     }
     const held: Held = record.dir === "rx" ? { n, out: line, data: record.data, entries } : { n, out: this.meta(n, line, entries, record) };
-    if (this.exchange === undefined) return [held.out];
+    if (this.exchange === undefined) {
+      if (record.dir === "rx") this.earlyRx.push(record.data);
+      return [held.out];
+    }
     this.exchange.lines.push(held);
     return [];
   }
 
   end(): { lines: string[]; report: ScrubReport } {
+    this.checkEarly(this.line);
     return { lines: this.flush(), report: { version: SCRUB_VERSION, masked: { ...this.masked } } };
+  }
+
+  private checkEarly(n: number): void {
+    const early = this.earlyRx;
+    this.earlyRx = [];
+    if (hexFrames(early).next().done !== true) throw new ScrubRefusal(n, "hex reply before the first tx");
   }
 
   verify(line: string): void {
@@ -332,6 +350,7 @@ export class UploadScrubber {
         const w = text.slice(i, i + 17);
         if (!VIN_WINDOW.test(w) || w[8] !== vinCheckDigit(w)) continue;
         hit = true;
+        if (/[A-Z]/.test(w.slice(11))) learn(w.slice(11));
         mask(m.spots.slice(i + 11, i + 17));
       }
       if (hit) this.masked["vin-check-digit"]++;

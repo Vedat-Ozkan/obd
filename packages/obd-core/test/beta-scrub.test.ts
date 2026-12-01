@@ -515,3 +515,34 @@ describe("isolated scrubber failure modes", () => {
     expect(scrubRecording(out).text).toBe(out);
   });
 });
+
+describe("redaction parity corpus (shared with tools/spike/test_redact_vin.py)", () => {
+  const lines = readFileSync(repoFile("fixtures/synthetic/redaction-parity.jsonl"), "utf8").split("\n").filter((l) => l !== "");
+  const cases: { head: Row; text: string }[] = [];
+  for (const line of lines) {
+    const row = JSON.parse(line) as Row;
+    if ("case" in row) cases.push({ head: row, text: "" });
+    cases[cases.length - 1].text += line + "\n";
+  }
+  const stream = (text: string) => rxConcat(text).replace(/[\n>]/g, "").toUpperCase();
+
+  it("every case is masked, kept or refused as labeled", () => {
+    const table: string[] = [];
+    for (const { head, text } of cases) {
+      const want = (head.ts ?? head.expect) as string;
+      let got: string;
+      try {
+        const out = scrub(text).text;
+        got = stream(out) === stream(text) ? "keep" : "mask";
+        if (got === "mask") for (const s of [SERIAL, "CVIN11"]) expect(stream(out)).not.toContain(toHex(bytes(s)));
+        if (got === "mask" && head.ts === undefined) expect(stream(out)).toContain(toHex(bytes(VIN.slice(0, 2))));
+      } catch (e) {
+        if (!(e instanceof ScrubRefusal)) throw e;
+        got = "refuse";
+      }
+      table.push(`${String(head.case).padEnd(40)} expect=${want.padEnd(7)} got=${got}`);
+      expect(got, String(head.case)).toBe(want);
+    }
+    console.log("\n" + table.join("\n"));
+  });
+});
