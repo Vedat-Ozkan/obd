@@ -62,7 +62,7 @@ One fresh diagnosis scan covers P4, P5, P6 and the T0.9b codes leg.
 
 | # | Item | Source | Unblocks |
 |---|---|---|---|
-| R1 | T2.13 Stage B confirming drive (do it on the Stage C build once merged, so it also covers the rescan check H-C): report > Add a short drive on a `checked` entry; pass = `checked`, no flag, Skew bracket median < 1.843 s | `rec/T2.13.md:11, 13` | T2.13 Stage C, T2.18 |
+| R1 | T2.13 Stage B confirming drive (do it on the Stage C build once merged, so it also covers the rescan check H-C): on a `checked` entry right after a parked check, Run a new check > Developer tools > Short drive (ADR-024; `docs/CAR-SESSION.md` Trip 3); pass = `checked`, no flag, Skew bracket median < 1.843 s | `rec/T2.13.md:11, 13` | T2.13 Stage C, T2.18 |
 
 ## One overnight charge
 
@@ -90,4 +90,4 @@ One fresh diagnosis scan covers P4, P5, P6 and the T0.9b codes leg.
 ## Not startable yet
 
 - T2.17 cold-soak `2AF1` reading: no new code needed. After an overnight cold soak, run a normal parked battery check (the T2.14 scan reads `2AF1` raw), export it redacted, and note the outside temperature.
-- T2.18 guided buyer flow: needs T2.13 Stage C.
+- T2.18 guided buyer flow: T2.13 Stage C merged (21eb09e); waits for the ADR-024 desk freeze to lift.
