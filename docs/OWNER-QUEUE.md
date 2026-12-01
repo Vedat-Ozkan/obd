@@ -36,7 +36,7 @@ Before each trip, run the same flow on the emulator with the simulated car (`too
 
 | # | Item | Source | Unblocks |
 |---|---|---|---|
-| B1 | EAS dev client from current main, then the phone-only parts of the redesign matrix (Stage A (a)–(f), B 2–6, C1–C4) and the persistent-dongle checks A1–A10, B1–B3 | `rec/X-2026-09-28-app-redesign.md:148-163`, `rec/X-2026-09-28-persistent-dongle.md:11` | every phone item below |
+| B1 | EAS dev client from current main, then the phone-only parts of the redesign matrix (Stage A (a)–(f), B 2–6, C1–C4) and the persistent-dongle checks A1–A10, B1–B3, plus the BLE-lifecycle checks (Veepeak scan first: if it is missing, revert `neverForLocation` to false and rebuild) | `rec/X-2026-09-28-app-redesign.md:148-163`, `rec/X-2026-09-28-persistent-dongle.md:11`, `docs/specs/X-2026-12-mobile-b1-lifecycle.md` Verification | every phone item below |
 
 ## One parked session at the car (Ready/Park, phone, laptop relay up)
 
