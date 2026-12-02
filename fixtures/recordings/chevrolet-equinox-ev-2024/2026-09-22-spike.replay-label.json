@@ -32,9 +32,7 @@
       "tx_line": 84,
       "command": "090A",
       "outcome": "error buffer-full",
-      "decoded": [
-        "  decoded 45 ecu-name GWM-Gateway"
-      ]
+      "decoded": []
     },
     {
       "tx_line": 106,
@@ -55,6 +53,6 @@
       "decoded": []
     }
   ],
-  "summary": "summary: 32 commands; data 15, ok 15, nodata 1, error 1 (buffer-full=1), timeout 0; frames 41; dropped malformed=1, incomplete=4, no-first-frame=1",
+  "summary": "summary: 32 commands; data 15, ok 15, nodata 1, error 1 (buffer-full=1), timeout 0; frames 40; dropped malformed=1, incomplete=4, no-first-frame=1",
   "notes": "Protocol snapshot only; capture metadata says Ready/Park. No battery-health adjudication."
 }
