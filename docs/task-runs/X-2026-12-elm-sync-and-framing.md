@@ -15,3 +15,4 @@ Source: external audit handoff (Gemini, 2026-12-01), Gate 1; owner chose all thr
 - Next action: owner, P14 car-off check on hardware; stage B (ISO-TP framing, extra error words) needs its own spec after Trip 1.
 - owner: spike replay labels fixed on branch in 904472b (observation-labels test 11 passed)
 - integrator: merged into main as 49abd2f, no conflicts; full gate NOT RUN (hook blocked the test-runner subagent: full check is not run from a worktree session); worktree and branch kept
+- gate: pnpm check PASS on main at d9d29b8 (rerun from a main-checkout session)
