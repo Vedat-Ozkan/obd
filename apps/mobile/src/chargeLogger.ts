@@ -223,8 +223,8 @@ export async function runChargeLog(deps: ChargeLogDeps): Promise<ChargeLogResult
         complete = false;
         break;
       }
-      if (!initialised && failure instanceof ElmSessionError && failure.kind === "init" && failure.command === "0100" && failure.response?.kind === "error") {
-        const reply = failure.response.error.line;
+      if (!initialised && failure instanceof ElmSessionError && failure.kind === "init" && failure.command === "0100" && failure.response !== undefined) {
+        const reply = startReply(failure.response);
         if (++startFailures >= START_ATTEMPTS) {
           stopReason = `the car did not answer (${reply})`;
           complete = false;
@@ -254,4 +254,9 @@ export async function runChargeLog(deps: ChargeLogDeps): Promise<ChargeLogResult
   if (writeError !== undefined) saved = `Lines missing from captures/${file}: ${writeError}. ${saved}`;
   try { deps.onStatus(`Charge log stopped: ${stopReason}. ${saved}`); } catch { }
   return { file, complete: isComplete(), stopReason, saved };
+}
+
+function startReply(response: ElmResponse): string {
+  if (response.kind === "error") return response.error.line;
+  return response.kind === "nodata" ? "NO DATA" : "unexpected reply";
 }

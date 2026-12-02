@@ -6,6 +6,8 @@ import { afterReply, allowedCommand, beforeWrite, NON_PRINTABLE, normalize, UNKN
 import { reassemble, type DroppedFrame, type Frame } from "./isotp.js";
 import { ElmLineReader, parseElmResponse } from "./reader.js";
 
+const IDENTITY = /^ELM327 v\d+\.\d+$/;
+
 export interface SendOptions {
   timeoutMs?: number;
   retry?: boolean;
@@ -76,6 +78,8 @@ export class Elm327Session {
   private stale = false;
   private unknown: boolean;
   private drain = false;
+  private events = 0;
+  private eventsAtWrite = 0;
   private closed = false;
   private headerState: HeaderState = UNKNOWN_STATE;
 
@@ -123,6 +127,7 @@ export class Elm327Session {
 
   private onData(chunk: Uint8Array): void {
     for (const raw of this.reader.push(chunk)) {
+      this.applyStatusEvent(raw);
       const w = this.wait;
       if (w?.onPrompt !== undefined) {
         clearTimeout(w.timer);
@@ -131,6 +136,21 @@ export class Elm327Session {
       } else {
         this.stale = false;
       }
+    }
+  }
+
+  private applyStatusEvent(raw: string): void {
+    const status = parseElmResponse(raw).status;
+    if (status.kind !== "error") return;
+    const kind = status.error.kind;
+    if (kind === "stopped") {
+      this.events++;
+      this.unknown = true;
+      this.drain = true;
+    } else if (kind === "lv-reset" || kind === "err-code") {
+      this.events++;
+      this.unknown = true;
+      this.headerState = UNKNOWN_STATE;
     }
   }
 
@@ -191,7 +211,7 @@ export class Elm327Session {
     });
   }
 
-  private async attempt(cmd: string, timeoutMs: number): Promise<ElmResponse> {
+  private async attempt(cmd: string, timeoutMs: number, probe: boolean): Promise<ElmResponse> {
     if (this.stale) {
       if (!(await this.resync(cmd))) throw new ElmSessionError("timeout", cmd);
       this.stale = false;
@@ -199,7 +219,9 @@ export class Elm327Session {
       await this.resync(cmd);
       this.drain = false;
     }
+    if (this.unknown && !probe) throw new ElmSessionError("blocked", cmd);
     this.reader.reset();
+    this.eventsAtWrite = this.events;
     return toResponse(cmd, await this.exchange(cmd, timeoutMs));
   }
 
@@ -211,19 +233,21 @@ export class Elm327Session {
     if (inFlight === undefined) throw new ElmSessionError("blocked", cmd);
     this.headerState = inFlight;
     const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    let r = await this.attempt(cmd, timeoutMs);
-    const retry = opts.retry === false ? undefined : retryAfter(r);
-    if (retry !== undefined) {
-      if (retry > 0) await this.delay(cmd, retry);
-      r = { ...(await this.attempt(cmd, timeoutMs)), attempts: 2 };
+    let r: ElmResponse;
+    try {
+      r = await this.attempt(cmd, timeoutMs, probe);
+      const retry = opts.retry === false ? undefined : retryAfter(r);
+      if (retry !== undefined) {
+        if (retry > 0) await this.delay(cmd, retry);
+        r = { ...(await this.attempt(cmd, timeoutMs, probe)), attempts: 2 };
+      }
+    } catch (e) {
+      if (norm === "ATZ" && !(e instanceof ElmSessionError && e.kind === "blocked")) this.headerState = UNKNOWN_STATE;
+      throw e;
     }
-    this.headerState = afterReply(this.headerState, norm, r.kind);
-    if (r.kind === "error" && r.error.kind === "stopped") {
-      this.unknown = true;
-      this.drain = true;
-    } else if (probe && r.kind !== "error") {
-      this.unknown = false;
-    }
+    const identified = probe && isIdentity(r) && this.events === this.eventsAtWrite;
+    if (norm !== "ATZ" || identified) this.headerState = afterReply(this.headerState, norm, r.kind);
+    if (identified) this.unknown = false;
     return r;
   }
 
@@ -235,9 +259,10 @@ export class Elm327Session {
   private async runInit(requested: VehicleProfile["protocol"], options: InitOptions): Promise<InitResult> {
     this.reader.reset();
     const reset = await this.run("ATZ");
-    if (reset.kind === "error") throw new ElmSessionError("init", "ATZ", reset);
+    if (!isIdentity(reset)) throw new ElmSessionError("init", "ATZ", reset);
     const identity = await this.run("ATI");
     options.onInformationalReply?.("ATI", identity);
+    if (!isIdentity(identity)) throw new ElmSessionError("init", "ATI", identity);
     for (const cmd of ["ATE0", "ATL0", "ATS0", "ATH1", `ATSP${requested}`]) await this.required(cmd);
     const dpn = await this.run("ATDPN");
     options.onInformationalReply?.("ATDPN", dpn);
@@ -254,15 +279,24 @@ export class Elm327Session {
     return {
       protocol,
       fellBack: protocol !== requested,
-      idBits: response0100.frames[0].header.length === 3 ? 11 : 29,
+      idBits: supportedPidFrame(response0100)?.header.length === 3 ? 11 : 29,
       voltage: rv.kind === "data" ? rv.lines.at(0) : undefined,
       response0100,
     };
   }
 }
 
+function isIdentity(r: ElmResponse): boolean {
+  return r.kind === "data" && r.lines.some((l) => IDENTITY.test(l));
+}
+
+function supportedPidFrame(r: ElmResponse): Frame | undefined {
+  if (r.kind !== "data") return undefined;
+  return r.frames.find((f) => f.data.length === 6 && f.data[0] === 0x41 && f.data[1] === 0x00);
+}
+
 function answered(r: ElmResponse): boolean {
-  return r.kind === "data" && r.frames.length >= 1;
+  return supportedPidFrame(r) !== undefined;
 }
 
 function retryAfter(r: ElmResponse): number | undefined {
@@ -277,7 +311,7 @@ function toResponse(cmd: string, raw: string): ElmResponse {
   const printable = parsed.lines.filter((l) => !NON_PRINTABLE.test(l));
   const isAt = normalize(cmd).startsWith("AT");
   const r = isAt ? { frames: [], dropped: [], text: printable } : reassemble(printable);
-  const body: ResponseBody = { frames: r.frames, dropped: r.dropped, lines: r.text, searching: parsed.searching, raw, attempts: 1 };
   const status = parsed.status;
+  const body: ResponseBody = { frames: status.kind === "error" ? [] : r.frames, dropped: r.dropped, lines: r.text, searching: parsed.searching, raw, attempts: 1 };
   return status.kind === "error" ? { kind: "error", error: status.error, ...body } : { kind: status.kind, ...body };
 }

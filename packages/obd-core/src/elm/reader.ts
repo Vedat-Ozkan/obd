@@ -37,7 +37,7 @@ export function parseElmResponse(raw: string, cmd?: string): ElmRawResponse {
   let searching = false;
   let nodata = false;
   let ok = 0;
-  let error: ElmError | undefined;
+  const errors: ElmError[] = [];
   for (const line of all) {
     const cls = classifyLine(line);
     if (cls === undefined) {
@@ -49,10 +49,14 @@ export function parseElmResponse(raw: string, cmd?: string): ElmRawResponse {
     } else if (cls.kind === "ok") {
       ok++;
     } else {
-      error ??= cls.error;
+      errors.push(cls.error);
     }
   }
 
+  const error =
+    errors.find((e) => e.kind === "stopped") ??
+    errors.find((e) => e.kind === "lv-reset" || e.kind === "err-code") ??
+    errors.at(0);
   const status: ElmRawResponse["status"] =
     error !== undefined
       ? { kind: "error", error }
