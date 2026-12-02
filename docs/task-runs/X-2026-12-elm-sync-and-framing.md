@@ -12,4 +12,6 @@ Source: external audit handoff (Gemini, 2026-12-01), Gate 1; owner chose all thr
 - owner: open questions answered 2026-12-01 (spec Decisions); scope confirmed
 - implementer: done — branch worktree-agent-a6f3c8f4ba396a663 @ f8b880c; mobile 461 PASS; obd-core 275 pass, 2 FAIL (observation-labels: spike and spike-2 090A BUFFER FULL no longer decodes ecu-name, summary frames 41->40); labels under fixtures/recordings are hook-protected, owner decision; P14 hardware NOT RUN
 - reviewer: REQUEST_CHANGES (loop 0/2, owner-gated) — code accepted; dropping frames on BUFFER FULL judged correct (ELM327.md:38); blocking only: the two spike replay labels (summary frames 41->40; 090A decoded []), hook-protected, owner applies
-- Next action: owner runs the label script on the branch; then lead re-runs obd-core labels test and integrates.
+- Next action: owner, P14 car-off check on hardware; stage B (ISO-TP framing, extra error words) needs its own spec after Trip 1.
+- owner: spike replay labels fixed on branch in 904472b (observation-labels test 11 passed)
+- integrator: merged into main as 49abd2f, no conflicts; full gate NOT RUN (hook blocked the test-runner subagent: full check is not run from a worktree session); worktree and branch kept
